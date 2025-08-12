@@ -61,79 +61,118 @@ export const GameOverScreen = ({
   }, [score]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="text-center max-w-2xl w-full">
-        {/* Trophy/Result Icon */}
-        <div className="text-8xl mb-6 floating-animation">
-          {percentage >= 80 ? '🏆' : percentage >= 60 ? '🥈' : percentage >= 40 ? '🥉' : '⭐'}
-        </div>
-
-        {/* Game Over Title */}
-        <h1 className="text-5xl font-bold gradient-text mb-4">
-          Game Complete!
-        </h1>
-
-        <p className="text-xl text-muted-foreground mb-8">
-          Great job, {username}!
-        </p>
-
-        {/* Score Card */}
-        <div className="celebrity-card mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
-            <div>
-              <div className="text-3xl font-bold gradient-text mb-2">
-                {score}
-              </div>
-              <div className="text-muted-foreground">Total Score</div>
-            </div>
+    <div className="min-h-screen flex flex-col">
+      {/* Scrollable Content */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="flex flex-col items-center justify-start min-h-full p-3 md:p-4">
+          <div className="w-full max-w-2xl space-y-4 md:space-y-6">
             
-            <div>
-              <div className="text-3xl font-bold text-primary mb-2">
-                {percentage}%
+            {/* Trophy/Result Icon */}
+            <div className="text-center">
+              <div className="text-6xl md:text-8xl mb-4 md:mb-6 floating-animation">
+                {percentage >= 80 ? '🏆' : percentage >= 60 ? '🥈' : percentage >= 40 ? '🥉' : '⭐'}
               </div>
-              <div className="text-muted-foreground">Accuracy</div>
+
+              {/* Game Over Title */}
+              <h1 className="text-3xl md:text-5xl font-bold gradient-text mb-2 md:mb-4">
+                Game Complete!
+              </h1>
+
+              <p className="text-lg md:text-xl text-muted-foreground mb-4 md:mb-8">
+                Great job, {username}!
+              </p>
             </div>
-            
-            <div>
-              <div className={`text-3xl font-bold mb-2 ${getGradeColor(grade)}`}>
-                {grade}
+
+            {/* Score Card */}
+            <div className="celebrity-card">
+              {/* Mobile Layout - Stacked */}
+              <div className="block sm:hidden">
+                <div className="text-center space-y-4">
+                  <div>
+                    <div className="text-4xl font-bold gradient-text mb-1">
+                      {score}
+                    </div>
+                    <div className="text-muted-foreground">Total Score</div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-primary mb-1">
+                        {percentage}%
+                      </div>
+                      <div className="text-sm text-muted-foreground">Accuracy</div>
+                    </div>
+                    
+                    <div className="text-center">
+                      <div className={`text-2xl font-bold mb-1 ${getGradeColor(grade)}`}>
+                        {grade}
+                      </div>
+                      <div className="text-sm text-muted-foreground">Grade</div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="text-muted-foreground">Grade</div>
+
+              {/* Desktop Layout - Horizontal */}
+              <div className="hidden sm:block">
+                <div className="grid grid-cols-3 gap-6 text-center">
+                  <div>
+                    <div className="text-3xl font-bold gradient-text mb-2">
+                      {score}
+                    </div>
+                    <div className="text-muted-foreground">Total Score</div>
+                  </div>
+                  
+                  <div>
+                    <div className="text-3xl font-bold text-primary mb-2">
+                      {percentage}%
+                    </div>
+                    <div className="text-muted-foreground">Accuracy</div>
+                  </div>
+                  
+                  <div>
+                    <div className={`text-3xl font-bold mb-2 ${getGradeColor(grade)}`}>
+                      {grade}
+                    </div>
+                    <div className="text-muted-foreground">Grade</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 md:mt-6 pt-4 md:pt-6 border-t border-card-border text-center">
+                <div className={`text-lg md:text-xl font-medium ${getGradeColor(grade)}`}>
+                  {getGradeMessage(grade)}
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-3 md:space-y-4">
+              <Button 
+                onClick={onPlayAgain}
+                className="w-full btn-primary text-base md:text-lg py-3"
+              >
+                Play Again ⭐
+              </Button>
+              
+              <Button 
+                onClick={onShowLeaderboard}
+                className="w-full btn-secondary text-base md:text-lg py-3"
+              >
+                View Leaderboard 🏆
+              </Button>
+            </div>
+
+            {/* Buy Me Coffee */}
+            <div className="text-center">
+              <BuyMeCoffee />
+            </div>
+
+            {/* Score Saved Indicator */}
+            <div className="text-center text-sm text-muted-foreground pb-4">
+              Your score has been saved to the leaderboard!
             </div>
           </div>
-
-          <div className="mt-6 pt-6 border-t border-card-border">
-            <div className={`text-xl font-medium ${getGradeColor(grade)}`}>
-              {getGradeMessage(grade)}
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="space-y-4">
-          <Button 
-            onClick={onPlayAgain}
-            className="w-full btn-primary text-lg py-3"
-          >
-            Play Again ⭐
-          </Button>
-          
-          <Button 
-            onClick={onShowLeaderboard}
-            className="w-full btn-secondary text-lg py-3"
-          >
-            View Leaderboard 🏆
-          </Button>
-        </div>
-
-        {/* Buy Me Coffee */}
-        <div className="mt-6">
-          <BuyMeCoffee />
-        </div>
-
-        {/* Score Saved Indicator */}
-        <div className="mt-4 text-sm text-muted-foreground">
-          Your score has been saved to the leaderboard!
         </div>
       </div>
     </div>

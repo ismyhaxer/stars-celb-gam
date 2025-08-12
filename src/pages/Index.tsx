@@ -51,7 +51,8 @@ const Index = () => {
     try {
       switch (gameState.gamePhase) {
         case 'login':
-          return <LoginScreen onLogin={login} onSignup={signup} />;
+          return <LoginScreen onLogin={login}
+            onSignup={signup} />;
 
         case 'category-selection':
           return (

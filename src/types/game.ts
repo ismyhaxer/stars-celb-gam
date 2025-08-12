@@ -36,6 +36,7 @@ export interface GameState {
 export interface LeaderboardEntry {
   id?: string;
   username: string;
+  zodiacSign?: string; // Add this field
   score: number; // This will map to total_score from database
   total_score?: number; // For database compatibility
   gamesPlayed: number; // Changed to required and camelCase for component compatibility

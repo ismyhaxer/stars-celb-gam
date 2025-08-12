@@ -23,9 +23,32 @@ export const useDatabase = () => {
     return 'F';
   };
 
+  const getUserZodiacSign = (username: string): string | null => {
+    try {
+      const users = JSON.parse(localStorage.getItem('zodiac-users') || '{}');
+      const userData = users[username];
+
+      // Handle both old format (string) and new format (object)
+      if (typeof userData === 'object' && userData?.zodiacSign) {
+        return userData.zodiacSign;
+      }
+      return null;
+    } catch (error) {
+      console.error('Error getting zodiac sign:', error);
+      return null;
+    }
+  };
+
   const saveGameScore = useCallback(async (username: string, score: number, category?: string) => {
     try {
+      console.log('🎯 Starting saveGameScore for:', { username, score, category });
+
+      // Get zodiac sign from localStorage
+      const zodiacSign = getUserZodiacSign(username);
+      console.log('🌟 Retrieved zodiac sign:', zodiacSign);
+
       // Insert game session
+      console.log('💾 Inserting game session...');
       const { error: sessionError } = await supabase
         .from('game_sessions')
         .insert({
@@ -35,9 +58,14 @@ export const useDatabase = () => {
           completed_at: new Date().toISOString()
         });
 
-      if (sessionError) throw sessionError;
+      if (sessionError) {
+        console.error('❌ Game session error:', sessionError);
+        throw sessionError;
+      }
+      console.log('✅ Game session saved successfully');
 
       // Check if user exists in leaderboard
+      console.log('🔍 Checking if user exists in leaderboard...');
       const { data: existingUser, error: fetchError } = await supabase
         .from('leaderboard')
         .select('*')
@@ -45,10 +73,12 @@ export const useDatabase = () => {
         .single();
 
       if (fetchError && fetchError.code !== 'PGRST116') {
+        console.error('❌ Fetch user error:', fetchError);
         throw fetchError;
       }
 
       if (existingUser) {
+        console.log('👤 Existing user found, updating...', existingUser);
         // Update existing user
         const newTotalScore = existingUser.total_score + score;
         const newGamesPlayed = existingUser.games_played + 1;
@@ -57,76 +87,113 @@ export const useDatabase = () => {
         const newPercentage = Math.round((newAverageScore / maxPossiblePerGame) * 100);
         const newGrade = calculateGrade(newAverageScore);
 
+        const updateData = {
+          total_score: newTotalScore,
+          games_played: newGamesPlayed,
+          average_score: newAverageScore,
+          percentage: newPercentage,
+          grade: newGrade,
+          zodiac_sign: zodiacSign,
+          last_played: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+
+        console.log('📝 Updating user with data:', updateData);
+
         const { error: updateError } = await supabase
           .from('leaderboard')
-          .update({
-            total_score: newTotalScore,
-            games_played: newGamesPlayed,
-            average_score: newAverageScore,
-            percentage: newPercentage,
-            grade: newGrade,
-            last_played: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
+          .update(updateData)
           .eq('username', username);
 
-        if (updateError) throw updateError;
+        if (updateError) {
+          console.error('❌ Update user error:', updateError);
+          throw updateError;
+        }
+        console.log('✅ User updated successfully');
       } else {
+        console.log('🆕 New user, creating leaderboard entry...');
         // Create new user entry
         const maxPossiblePerGame = 100;
         const percentage = Math.round((score / maxPossiblePerGame) * 100);
         const grade = calculateGrade(score);
 
+        const insertData = {
+          username,
+          zodiac_sign: zodiacSign,
+          total_score: score,
+          games_played: 1,
+          average_score: score,
+          percentage,
+          grade,
+          last_played: new Date().toISOString()
+        };
+
+        console.log('📝 Inserting new user with data:', insertData);
+
         const { error: insertError } = await supabase
           .from('leaderboard')
-          .insert({
-            username,
-            total_score: score,
-            games_played: 1,
-            average_score: score,
-            percentage,
-            grade,
-            last_played: new Date().toISOString()
-          });
+          .insert(insertData);
 
-        if (insertError) throw insertError;
+        if (insertError) {
+          console.error('❌ Insert user error:', insertError);
+          throw insertError;
+        }
+        console.log('✅ New user created successfully');
       }
 
       return { success: true };
     } catch (error) {
-      console.error('Error saving game score:', error);
+      console.error('💥 Error saving game score:', error);
+
+      // Log the full error details
+      if (error && typeof error === 'object') {
+        console.error('Error details:', JSON.stringify(error, null, 2));
+      }
+
       return { success: false, error };
     }
   }, []);
 
-  const getLeaderboard = useCallback(async (limit = 10): Promise<LeaderboardEntry[]> => {
+  // ✅ REMOVED LIMIT - Fetch ALL users
+  const getLeaderboard = useCallback(async (): Promise<LeaderboardEntry[]> => {
     try {
+      console.log('🏆 Fetching leaderboard...');
+
       const { data, error } = await supabase
         .from('leaderboard')
         .select('*')
-        .order('total_score', { ascending: false })
-        .limit(limit);
+        .order('total_score', { ascending: false });
 
-      if (error) throw error;
-      
+      if (error) {
+        console.error('❌ Leaderboard fetch error:', error);
+        throw error;
+      }
+
+      console.log('✅ Leaderboard fetched successfully:', data?.length || 0, 'users');
+      console.log('📊 Raw data sample:', data?.slice(0, 2));
+
       // Map database fields to match LeaderboardEntry interface
-      return (data || []).map(item => ({
+      const mappedData = (data || []).map(item => ({
         id: item.id,
         username: item.username,
-        score: item.total_score, // Map total_score to score for component compatibility
+        zodiacSign: item.zodiac_sign || undefined,
+        score: item.total_score,
         total_score: item.total_score,
-        gamesPlayed: item.games_played || 1, // Map games_played to gamesPlayed for component compatibility
+        gamesPlayed: item.games_played || 1,
         games_played: item.games_played,
         average_score: item.average_score,
         percentage: item.percentage,
         grade: item.grade,
-        date: item.last_played, // Map last_played to date for backward compatibility
+        date: item.last_played,
         last_played: item.last_played,
         created_at: item.created_at,
         updated_at: item.updated_at
       }));
+
+      console.log('🔄 Mapped data sample:', mappedData?.slice(0, 2));
+      return mappedData;
     } catch (error) {
-      console.error('Error fetching leaderboard:', error);
+      console.error('💥 Error fetching leaderboard:', error);
       return [];
     }
   }, []);
@@ -140,14 +207,15 @@ export const useDatabase = () => {
         .single();
 
       if (error && error.code !== 'PGRST116') throw error;
-      
+
       if (data) {
         return {
           id: data.id,
           username: data.username,
+          zodiacSign: data.zodiac_sign || undefined, // ✅ Include zodiac sign
           score: data.total_score,
           total_score: data.total_score,
-          gamesPlayed: data.games_played || 1, // Map games_played to gamesPlayed
+          gamesPlayed: data.games_played || 1,
           games_played: data.games_played,
           average_score: data.average_score,
           percentage: data.percentage,
@@ -170,7 +238,7 @@ export const useDatabase = () => {
       const { error } = await supabase
         .from('leaderboard')
         .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all records
+        .neq('id', '00000000-0000-0000-0000-000000000000');
 
       if (error) throw error;
       return { success: true };
