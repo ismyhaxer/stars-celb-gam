@@ -8,8 +8,6 @@ import { GameOverScreen } from '../components/GameOverScreen';
 import { Leaderboard } from '../components/Leaderboard';
 import { DatabaseTest } from '@/components/DatabaseTest';
 
-
-
 const Index = () => {
   const [leaderboardRefresh, setLeaderboardRefresh] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
@@ -28,7 +26,10 @@ const Index = () => {
     exitGame,
     showLeaderboard,
     ROUNDS_PER_GAME,
-    POINTS_PER_CORRECT
+    POINTS_PER_CORRECT,
+    handleHintUsed,
+    handleHintFailed,
+    hasUsedGameHint // ✅ Add this
   } = useGame();
 
   const handleSaveScore = async () => {
@@ -51,8 +52,7 @@ const Index = () => {
     try {
       switch (gameState.gamePhase) {
         case 'login':
-          return <LoginScreen onLogin={login}
-            onSignup={signup} />;
+          return <LoginScreen onLogin={login} onSignup={signup} />;
 
         case 'category-selection':
           return (
@@ -70,7 +70,7 @@ const Index = () => {
           }
           return (
             <QuizScreen
-              celebrity={gameState.currentCelebrity}
+              celebrity={gameState.currentCelebrity!}
               currentRound={gameState.currentRound}
               totalRounds={ROUNDS_PER_GAME}
               timeLeft={gameState.timeLeft}
@@ -78,6 +78,11 @@ const Index = () => {
               onAnswer={answerQuestion}
               onExit={exitGame}
               isAnswered={gameState.isAnswered}
+              hasUsedHint={gameState.hasUsedHint}
+              currentHint={gameState.currentHint}
+              hasUsedGameHint={hasUsedGameHint} // ✅ Pass this new prop
+              onHintUsed={handleHintUsed}
+              onHintFailed={handleHintFailed}
             />
           );
 

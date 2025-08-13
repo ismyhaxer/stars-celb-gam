@@ -1,3 +1,5 @@
+import { ZodiacHint } from "@/data/hints";
+
 export interface Celebrity {
   name: string;
   birthday: string; // YYYY-MM-DD format
@@ -31,6 +33,8 @@ export interface GameState {
     correctZodiac: string;
   } | null;
   usedCelebrities: Celebrity[];
+  hasUsedHint: boolean; // Add this
+  currentHint: ZodiacHint | null; // Add this
 }
 
 export interface LeaderboardEntry {
